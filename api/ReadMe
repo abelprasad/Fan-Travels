@@ -1,0 +1,16 @@
+# Fan Heritage API (FastAPI)
+
+## Quickstart
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# Create a .env file by copying .env.example (SQLite dev DB by default)
+cp .env.example .env
+
+# Run
+uvicorn app.main:app --reload
+
+# Test
+# GET http://localhost:8000/sites
