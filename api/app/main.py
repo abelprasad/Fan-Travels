@@ -1,29 +1,61 @@
+# app/main.py
+from __future__ import annotations
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import settings
 from app.db import init_db
 from app.routes import sites, posts, checkins, comments, exports
 
-app = FastAPI(title="Fan Heritage API", version="0.1")
 
-# 🔓 allow the web app to call the API
+app = FastAPI(
+    title="FanTravels API",
+    version="0.1.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+)
+
+
+# --- CORS ---
+# settings.CORS_ORIGINS can be a string or list — normalize to list
+origins = (
+    settings.CORS_ORIGINS
+    if isinstance(settings.CORS_ORIGINS, (list, tuple))
+    else [settings.CORS_ORIGINS]
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  # add your deployed domain later
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
+# --- Health / Root ---
 @app.get("/")
 async def root():
-    return {"status": "ok", "message": "Fan Heritage API running. See /docs."}
+    return {"status": "ok", "message": "FanTravels API running. See /docs."}
 
-app.include_router(sites.router, prefix="/sites", tags=["sites"])
-app.include_router(posts.router, prefix="/posts", tags=["posts"])
-app.include_router(checkins.router, prefix="/checkins", tags=["checkins"])
-app.include_router(comments.router, prefix="/comments", tags=["comments"])
-app.include_router(exports.router, prefix="/exports", tags=["exports"])
 
+@app.get("/healthz")
+async def healthz():
+    return {"ok": True}
+
+
+# --- Routers (mounted under API prefix, e.g., /api) ---
+API = settings.API_PREFIX.rstrip("/")  # e.g., "/api"
+app.include_router(sites.router,    prefix=f"{API}/sites",     tags=["sites"])
+app.include_router(posts.router,    prefix=f"{API}/posts",     tags=["posts"])
+app.include_router(checkins.router, prefix=f"{API}/checkins",  tags=["checkins"])
+app.include_router(comments.router, prefix=f"{API}/comments",  tags=["comments"])
+app.include_router(exports.router,  prefix=f"{API}/exports",   tags=["exports"])
+
+
+# --- Startup ---
 @app.on_event("startup")
-async def _startup():
+async def _startup() -> None:
+    # For dev SQLite, creates tables if they don't exist
     await init_db()
