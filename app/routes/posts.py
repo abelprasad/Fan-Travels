@@ -41,6 +41,18 @@ async def create_post(payload: PostCreate, db: AsyncSession = Depends(get_db)):
 
         # commit happens at context exit; refresh to return id & created_at
         await db.refresh(post)
+
+        # === GAMIFICATION ===
+        # Record that this user created a post (do this AFTER the transaction commits)
+        from app.services_gamification import record_event
+        await record_event(
+            db,
+            user_id=FAKE_USER_ID,                 # replace with real current_user.id when auth is wired
+            event_type="POST_CREATED",
+            site_slug=str(post.site_id),          # use site ID; (you can switch to a real site slug later)
+        )
+        # === /GAMIFICATION ===
+
         return PostCreated(post_id=post.id, upload_urls=urls)
 
     except Exception as e:

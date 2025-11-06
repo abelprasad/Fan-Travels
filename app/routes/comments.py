@@ -39,6 +39,16 @@ async def create_comment(payload: CommentCreate, db: AsyncSession = Depends(get_
     db.add(c)
     await db.commit()
     await db.refresh(c)
+
+    # === GAMIFICATION HOOK ===
+    from app.services_gamification import record_event
+    await record_event(
+        db,
+        user_id=FAKE_USER_ID,               # later replace with current_user.id
+        event_type="COMMENT_CREATED",       # this tells the system what happened
+        site_slug=str(post.site_id)         # we use post.site_id to tie it to the UNESCO site
+    )
+    # === END GAMIFICATION ===
     return c  # Pydantic v2 from_attributes=True lets us return ORM objects directly
 
 
@@ -66,6 +76,8 @@ async def get_comment(comment_id: int, db: AsyncSession = Depends(get_db)):
     if not c:
         raise HTTPException(status_code=404, detail="Comment not found")
     return c
+
+
 
 
 @router.delete("/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)

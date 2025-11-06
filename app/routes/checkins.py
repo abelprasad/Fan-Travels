@@ -35,6 +35,16 @@ async def create_checkin(payload: CheckInCreate, db: AsyncSession = Depends(get_
     try:
         await db.commit()
         await db.refresh(ci)
+        # === GAMIFICATION HOOK ===
+        from app.services_gamification import record_event
+        await record_event(
+            db,
+            user_id=FAKE_USER_ID,  # later use current_user.id when auth is added
+            event_type="SITE_REPORT_ADDED",  # or "CHECKED_IN" if you want a custom type
+            site_slug=str(payload.site_id)  # tie the event to the site visited
+        )
+        # === END GAMIFICATION ===
+
         return ci
     except IntegrityError:
         # UniqueConstraint(uq_user_site_once_per_site) violation

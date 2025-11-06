@@ -6,7 +6,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.db import init_db
+<<<<<<< HEAD
+from app.routes import sites, posts, checkins, comments, exports, gamification
+
+=======
 from app.routes import sites, posts, checkins, comments, exports, fandoms
+>>>>>>> 1fe3d21 (Front and backend tweaks)
 
 app = FastAPI(
     title="FanTravels API",
@@ -23,7 +28,10 @@ origins = (
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -45,7 +53,13 @@ app.include_router(posts.router,    prefix=f"{API}/posts",     tags=["posts"])
 app.include_router(checkins.router, prefix=f"{API}/checkins",  tags=["checkins"])
 app.include_router(comments.router, prefix=f"{API}/comments",  tags=["comments"])
 app.include_router(exports.router,  prefix=f"{API}/exports",   tags=["exports"])
+<<<<<<< HEAD
+app.include_router(gamification.router, prefix=f"{API}/gamification", tags=["gamification"])
+
+
+=======
 app.include_router(fandoms.router,  prefix=f"{API}",           tags=["fandoms"])
+>>>>>>> 1fe3d21 (Front and backend tweaks)
 
 # --- Startup ---
 @app.on_event("startup")

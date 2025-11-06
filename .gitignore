@@ -1,0 +1,7 @@
+
+# local dev artifacts
+*.db
+*.sqlite
+.env
+__pycache__/
+.venv/
