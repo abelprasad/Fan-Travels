@@ -2,36 +2,58 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Optional, List
+from typing import List, Optional
 
 from pydantic import BaseModel, Field
 from pydantic.config import ConfigDict
 
 
 # ---------------------------
-# Base config so ORM -> DTO works
+# Base config: allow ORM -> DTO via from_attributes (Pydantic v2)
 # ---------------------------
 class ORMMixin(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-# ---------------------------
-# Fandoms (optional, since models include them)
-# ---------------------------
-class FandomCreate(BaseModel):
-    name: str = Field(..., max_length=80)
-    slug: str = Field(..., max_length=80)
+# ===========================
+# Categories
+# ===========================
+class CategoryCreate(BaseModel):
+    slug: str = Field(..., max_length=64)
+    name: str = Field(..., max_length=128)
 
 
-class FandomOut(ORMMixin):
+class CategoryRead(ORMMixin):
     id: int
-    name: str
     slug: str
+    name: str
 
 
-# ---------------------------
-# UNESCO Sites
-# ---------------------------
+# ===========================
+# Fandoms
+# ===========================
+class FandomCreate(BaseModel):
+    slug: str = Field(..., max_length=80)
+    name: str = Field(..., max_length=128)
+    description: Optional[str] = None
+    cover_image_url: Optional[str] = None
+    category_id: Optional[int] = None
+
+
+class FandomRead(ORMMixin):
+    id: int
+    slug: str
+    name: str
+    description: Optional[str] = None
+    cover_image_url: Optional[str] = None
+    category_id: Optional[int] = None
+    # include embedded category for convenience
+    category: Optional[CategoryRead] = None
+
+
+# ===========================
+# UNESCO Sites (aka locations)
+# ===========================
 class SiteCreate(BaseModel):
     name: str
     country: str
@@ -57,19 +79,19 @@ class SiteOut(ORMMixin):
     summary: Optional[str] = None
 
 
-# ---------------------------
-# Posts + Photos
-# ---------------------------
+# ===========================
+# Posts + Photos (posts attached to sites)
+# ===========================
 class PostCreate(BaseModel):
     site_id: int
     caption: Optional[str] = Field(None, max_length=500)
-    # number of presigned URLs to create for upload
+    # how many presigned URLs to create for upload
     photos: int = Field(1, ge=0, le=3)
 
 
 class UploadURL(BaseModel):
-    key: str          # object storage key (e.g., s3 key)
-    put_url: str      # presigned PUT URL
+    key: str       # object storage key (e.g., s3 key)
+    put_url: str   # presigned PUT URL
 
 
 class PostCreated(BaseModel):
@@ -91,9 +113,9 @@ class PostOut(ORMMixin):
     photos: List[PostPhotoOut] = []
 
 
-# ---------------------------
+# ===========================
 # Check-ins
-# ---------------------------
+# ===========================
 class CheckInCreate(BaseModel):
     site_id: int
     lat: float
@@ -108,9 +130,9 @@ class CheckInOut(ORMMixin):
     created_at: datetime
 
 
-# ---------------------------
-# Comments
-# ---------------------------
+# ===========================
+# Comments (by post_id)
+# ===========================
 class CommentCreate(BaseModel):
     post_id: int
     body: str = Field(..., min_length=1, max_length=400)
@@ -125,9 +147,9 @@ class CommentOut(ORMMixin):
     created_at: datetime
 
 
-# ---------------------------
-# simple paginated list wrapper
-# ---------------------------
+# ===========================
+# Simple paginated list wrapper (example)
+# ===========================
 class PageMeta(BaseModel):
     total: int
     page: int

@@ -1,20 +1,41 @@
-export const metadata = {
-  title: "Fan Heritage",
-  description: "Gamified travel app for fan-based heritage pilgrimages"
-};
+// app/layout.tsx
+import "./globals.css";
+import Link from "next/link";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial" }}>
-        <header style={{ padding: "12px 16px", borderBottom: "1px solid #eee", display: "flex", gap: 12 }}>
-          <a href="/" style={{ fontWeight: 700, textDecoration: "none", color: "#111" }}>Fan Heritage</a>
-          <nav style={{ display: "flex", gap: 12 }}>
-            <a href="/" style={{ color: "#555" }}>Sites</a>
-            <a href="/add" style={{ color: "#555" }}>Add Site</a>
+      <body style={{ background: "#fff" }}>
+        <header
+          style={{
+            borderBottom: "1px solid #eee",
+            padding: "10px 16px",
+            position: "sticky",
+            top: 0,
+            background: "#fff",
+            zIndex: 10
+          }}
+        >
+          <nav
+            style={{
+              maxWidth: 1040,
+              margin: "0 auto",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between"
+            }}
+          >
+            <Link href="/" style={{ fontWeight: 700, textDecoration: "none", color: "inherit" }}>
+              FanTravels
+            </Link>
+            <div style={{ display: "flex", gap: 12 }}>
+              <Link href="/fandoms">Fandoms</Link>
+              <Link href="/map">Map</Link>
+              <Link href="/add">Add</Link>
+            </div>
           </nav>
         </header>
-        <main style={{ maxWidth: 960, margin: "0 auto", padding: 16 }}>{children}</main>
+        {children}
       </body>
     </html>
   );

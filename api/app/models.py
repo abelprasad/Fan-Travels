@@ -38,14 +38,33 @@ from app.db import Base
 # --------------------------------------------------------------------------------------
 
 
+class Category(Base):
+    __tablename__ = "categories"
+
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    slug: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(128), unique=True)
+
+    fandoms: Mapped[List["Fandom"]] = relationship(
+        back_populates="category",
+        lazy="selectin",
+    )
+
+
 class Fandom(Base):
     __tablename__ = "fandoms"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(80), unique=True, index=True)
-    slug: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    slug: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    cover_image_url: Mapped[Optional[str]] = mapped_column(Text, default=None)
 
-    # relationships
+    # optional category
+    category_id: Mapped[Optional[int]] = mapped_column(ForeignKey("categories.id"), nullable=True)
+    category: Mapped[Optional["Category"]] = relationship(back_populates="fandoms", lazy="selectin")
+
+    # many-to-many with sites
     sites: Mapped[List["UnescoSite"]] = relationship(
         secondary="site_fandoms",
         back_populates="fandoms",
@@ -59,7 +78,7 @@ class UnescoSite(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200), index=True)
     country: Mapped[str] = mapped_column(String(80), index=True)
-    summary: Mapped[Optional[str]] = mapped_column(Text)
+    summary: Mapped[Optional[str]] = mapped_column(Text, default=None)
     lat: Mapped[float] = mapped_column(Float)
     lng: Mapped[float] = mapped_column(Float)
 
@@ -111,7 +130,7 @@ class Post(Base):
         ForeignKey("unesco_sites.id", ondelete="CASCADE"),
         index=True,
     )
-    caption: Mapped[Optional[str]] = mapped_column(String(500))
+    caption: Mapped[Optional[str]] = mapped_column(String(500), default=None)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -205,6 +224,7 @@ class Comment(Base):
 
 __all__ = [
     # "User",  # enable when you add User
+    "Category",
     "Fandom",
     "UnescoSite",
     "SiteFandom",

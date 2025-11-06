@@ -6,8 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.db import init_db
-from app.routes import sites, posts, checkins, comments, exports
-
+from app.routes import sites, posts, checkins, comments, exports, fandoms
 
 app = FastAPI(
     title="FanTravels API",
@@ -16,15 +15,12 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-
 # --- CORS ---
-# settings.CORS_ORIGINS can be a string or list — normalize to list
 origins = (
     settings.CORS_ORIGINS
     if isinstance(settings.CORS_ORIGINS, (list, tuple))
     else [settings.CORS_ORIGINS]
 )
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -33,29 +29,25 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
 # --- Health / Root ---
 @app.get("/")
 async def root():
     return {"status": "ok", "message": "FanTravels API running. See /docs."}
 
-
 @app.get("/healthz")
 async def healthz():
     return {"ok": True}
 
-
-# --- Routers (mounted under API prefix, e.g., /api) ---
-API = settings.API_PREFIX.rstrip("/")  # e.g., "/api"
+# --- Routers ---
+API = settings.API_PREFIX.rstrip("/")
 app.include_router(sites.router,    prefix=f"{API}/sites",     tags=["sites"])
 app.include_router(posts.router,    prefix=f"{API}/posts",     tags=["posts"])
 app.include_router(checkins.router, prefix=f"{API}/checkins",  tags=["checkins"])
 app.include_router(comments.router, prefix=f"{API}/comments",  tags=["comments"])
 app.include_router(exports.router,  prefix=f"{API}/exports",   tags=["exports"])
-
+app.include_router(fandoms.router,  prefix=f"{API}",           tags=["fandoms"])
 
 # --- Startup ---
 @app.on_event("startup")
 async def _startup() -> None:
-    # For dev SQLite, creates tables if they don't exist
     await init_db()
