@@ -5,156 +5,114 @@ import { fetchSites, type Site } from "../lib/api";
 export default async function HomePage() {
   let sites: Site[] = [];
   try {
-    // tiny “featured” strip (optional)
     sites = await fetchSites();
   } catch {
-    // ignore fetch errors on the hero; we just won't show featured
+    // ignore fetch errors on the hero
   }
 
   const featured = sites.slice(0, 4);
 
   return (
-    <main style={{ maxWidth: 1040, margin: "0 auto", padding: 16 }}>
-      {/* Hero */}
-      <section
-        style={{
-          border: "1px solid #eee",
-          borderRadius: 16,
-          padding: 24,
-          marginBottom: 24,
-          background: "radial-gradient(1200px 400px at 20% -10%, #f7fafc, #fff)"
-        }}
-      >
-        <h1 style={{ margin: 0, fontSize: 28, fontWeight: 700 }}>FanTravels</h1>
-        <p style={{ marginTop: 8, color: "#555", maxWidth: 680 }}>
-          Discover UNESCO sites, share check-ins and photos, and discuss your
-          favorite places with fellow fans.
-        </p>
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-blue-50 via-white to-purple-50 border border-gray-200 p-8 sm:p-12 mb-12 shadow-sm">
+        <div className="relative z-10">
+          <h1 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-4">
+            FanTravels
+          </h1>
+          <p className="text-lg text-gray-600 max-w-2xl mb-8">
+            Discover UNESCO World Heritage Sites connected to your favorite fandoms.
+            Share check-ins, post photos, and connect with fellow fans around the globe.
+          </p>
 
-        <div style={{ display: "flex", gap: 12, marginTop: 16, flexWrap: "wrap" }}>
-          <Link
-            href="/fandoms"
-            style={{
-              padding: "10px 14px",
-              borderRadius: 10,
-              border: "1px solid #111",
-              background: "#111",
-              color: "#fff",
-              textDecoration: "none",
-              fontSize: 14
-            }}
-          >
-            Explore Fandoms
-          </Link>
-          <Link
-            href="/map"
-            style={{
-              padding: "10px 14px",
-              borderRadius: 10,
-              border: "1px solid #ddd",
-              textDecoration: "none",
-              fontSize: 14,
-              color: "#111"
-            }}
-          >
-            Open Map
-          </Link>
-          <Link
-            href="/add"
-            style={{
-              padding: "10px 14px",
-              borderRadius: 10,
-              border: "1px solid #ddd",
-              textDecoration: "none",
-              fontSize: 14,
-              color: "#111"
-            }}
-          >
-            Add a Site
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/fandoms"
+              className="px-6 py-3 rounded-xl bg-gray-900 text-white font-medium hover:bg-gray-800 transition-colors shadow-md hover:shadow-lg"
+            >
+              Explore Fandoms
+            </Link>
+            <Link
+              href="/map"
+              className="px-6 py-3 rounded-xl bg-white border border-gray-300 text-gray-900 font-medium hover:bg-gray-50 transition-colors shadow-sm"
+            >
+              Open Map
+            </Link>
+            <Link
+              href="/add"
+              className="px-6 py-3 rounded-xl bg-white border border-gray-300 text-gray-900 font-medium hover:bg-gray-50 transition-colors shadow-sm"
+            >
+              Add a Site
+            </Link>
+          </div>
         </div>
       </section>
 
-      {/* Navigation cards */}
-      <section style={{ marginBottom: 24 }}>
-        <h2 style={{ fontSize: 18, margin: "0 0 12px 0" }}>Get started</h2>
-        <ul
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-            gap: 12,
-            padding: 0,
-            listStyle: "none"
-          }}
-        >
+      {/* Quick Navigation Cards */}
+      <section className="mb-12">
+        <h2 className="text-2xl font-bold text-gray-900 mb-6">Get Started</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <NavCard
             title="Fandoms"
             body="Browse all sites and join discussions."
             href="/fandoms"
+            icon="🎭"
           />
           <NavCard
             title="Map"
             body="See nearby sites; GPS check-ins coming soon."
             href="/map"
+            icon="🗺️"
           />
           <NavCard
             title="Add a Site"
             body="Suggest a new UNESCO site to the catalog."
             href="/add"
+            icon="➕"
           />
           <NavCard
             title="Recent Posts"
             body="See what the community is sharing."
             href="/posts"
+            icon="📸"
           />
-        </ul>
+        </div>
       </section>
 
-      {/* Featured strip */}
+      {/* Featured Sites */}
       <section>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-          <h2 style={{ fontSize: 18, margin: "0 0 12px 0" }}>Featured fandoms</h2>
-          <Link href="/fandoms" style={{ fontSize: 13, color: "#0a66c2" }}>
+        <div className="flex justify-between items-baseline mb-6">
+          <h2 className="text-2xl font-bold text-gray-900">Featured Sites</h2>
+          <Link href="/fandoms" className="text-sm font-medium text-blue-600 hover:text-blue-700">
             View all →
           </Link>
         </div>
 
         {featured.length === 0 ? (
-          <div style={{ color: "#666", fontSize: 14 }}>
-            No sites yet. Visit <Link href="/add">Add a Site</Link> to create one.
+          <div className="text-center py-12 bg-white rounded-2xl border border-gray-200">
+            <p className="text-gray-500 mb-4">No sites yet.</p>
+            <Link href="/add" className="text-blue-600 hover:text-blue-700 font-medium">
+              Add your first site →
+            </Link>
           </div>
         ) : (
-          <ul
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: 12,
-              padding: 0,
-              listStyle: "none"
-            }}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {featured.map((s) => (
-              <li
+              <Link
                 key={s.id}
-                style={{
-                  border: "1px solid #eee",
-                  borderRadius: 12,
-                  padding: 12
-                }}
+                href={`/sites/${s.id}`}
+                className="group block bg-white rounded-2xl border border-gray-200 p-5 hover:shadow-lg hover:border-gray-300 transition-all"
               >
-                <Link
-                  href={`/sites/${s.id}`}
-                  style={{ textDecoration: "none", color: "inherit" }}
-                >
-                  <div style={{ fontWeight: 600, lineHeight: 1.3 }}>{s.name}</div>
-                  <div style={{ color: "#666", fontSize: 13 }}>{s.country}</div>
-                  <div style={{ color: "#888", fontSize: 12, marginTop: 6 }}>
-                    ({s.lat.toFixed(3)}, {s.lng.toFixed(3)})
-                  </div>
-                </Link>
-              </li>
+                <div className="font-semibold text-gray-900 mb-1 group-hover:text-blue-600 transition-colors">
+                  {s.name}
+                </div>
+                <div className="text-sm text-gray-600 mb-3">{s.country}</div>
+                <div className="text-xs text-gray-400 font-mono">
+                  {s.lat.toFixed(3)}, {s.lng.toFixed(3)}
+                </div>
+              </Link>
             ))}
-          </ul>
+          </div>
         )}
       </section>
     </main>
@@ -164,27 +122,27 @@ export default async function HomePage() {
 function NavCard({
   title,
   body,
-  href
+  href,
+  icon
 }: {
   title: string;
   body: string;
   href: string;
+  icon: string;
 }) {
   return (
-    <li
-      style={{
-        border: "1px solid #eee",
-        borderRadius: 12,
-        padding: 16
-      }}
+    <Link
+      href={href}
+      className="group block bg-white rounded-2xl border border-gray-200 p-6 hover:shadow-lg hover:border-gray-300 transition-all"
     >
-      <Link href={href} style={{ textDecoration: "none", color: "inherit" }}>
-        <div style={{ fontWeight: 600, marginBottom: 6 }}>{title}</div>
-        <div style={{ color: "#555", fontSize: 14 }}>{body}</div>
-        <div style={{ marginTop: 10, fontSize: 12, color: "#0a66c2" }}>
-          Open →
-        </div>
-      </Link>
-    </li>
+      <div className="text-3xl mb-3">{icon}</div>
+      <div className="font-semibold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">
+        {title}
+      </div>
+      <div className="text-sm text-gray-600 mb-4">{body}</div>
+      <div className="text-xs font-medium text-blue-600">
+        Open →
+      </div>
+    </Link>
   );
 }
