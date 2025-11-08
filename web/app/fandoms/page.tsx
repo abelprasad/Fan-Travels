@@ -9,7 +9,7 @@ export default async function FandomsIndex({
   searchParams?: { q?: string; category?: string };
 }) {
   const q = searchParams?.q ?? "";
-  const category = searchParams?.category ?? ""; // slug or id
+  const category = searchParams?.category ?? "";
   let [fandoms, categories]: [Fandom[], Category[]] = [[], []];
 
   try {
@@ -18,86 +18,74 @@ export default async function FandomsIndex({
   } catch {}
 
   return (
-    <main style={{ maxWidth: 960, margin: "0 auto", padding: 16 }}>
-      <h1 style={{ fontSize: 24, marginBottom: 12 }}>Fandoms</h1>
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">Explore Fandoms</h1>
+        <p className="text-gray-600">Discover UNESCO sites connected to your favorite fandoms</p>
+      </div>
 
       {/* Filters */}
-      <form style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, marginBottom: 12 }}>
-        <input
-          name="q"
-          defaultValue={q}
-          placeholder="Search fandoms…"
-          style={{
-            padding: 8,
-            borderRadius: 8,
-            border: "1px solid #ddd",
-          }}
-        />
-        <button
-          style={{
-            padding: "8px 12px",
-            borderRadius: 8,
-            border: "1px solid #111",
-            background: "#111",
-            color: "#fff",
-          }}
-        >
-          Search
-        </button>
+      <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-8 shadow-sm">
+        <form className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4">
+          <input
+            name="q"
+            defaultValue={q}
+            placeholder="Search fandoms…"
+            className="px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+          />
+          <button className="px-6 py-3 rounded-xl bg-gray-900 text-white font-medium hover:bg-gray-800 transition-colors shadow-md hover:shadow-lg">
+            Search
+          </button>
 
-        <div style={{ gridColumn: "1 / -1", display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <CategoryPill href={`/fandoms?${buildQS(q, "")}`} label="All" active={!category} />
-          {categories.map((c) => (
-            <CategoryPill
-              key={c.id}
-              href={`/fandoms?${buildQS(q, c.slug)}`}
-              label={c.name}
-              active={category === c.slug || category === String(c.id)}
-            />
-          ))}
-        </div>
-      </form>
+          <div className="md:col-span-2 flex gap-2 flex-wrap">
+            <CategoryPill href={`/fandoms?${buildQS(q, "")}`} label="All" active={!category} />
+            {categories.map((c) => (
+              <CategoryPill
+                key={c.id}
+                href={`/fandoms?${buildQS(q, c.slug)}`}
+                label={c.name}
+                active={category === c.slug || category === String(c.id)}
+              />
+            ))}
+          </div>
+        </form>
+      </div>
 
       {/* Results */}
       {fandoms.length === 0 ? (
-        <p style={{ color: "#666" }}>No matches.</p>
+        <div className="text-center py-16 bg-white rounded-2xl border border-gray-200">
+          <p className="text-gray-500 text-lg">No fandoms found matching your search.</p>
+          <Link href="/fandoms" className="text-blue-600 hover:text-blue-700 mt-2 inline-block">
+            Clear filters
+          </Link>
+        </div>
       ) : (
-        <ul
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-            gap: 12,
-            padding: 0,
-            listStyle: "none",
-          }}
-        >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {fandoms.map((f) => (
-            <li
+            <Link
               key={f.id}
-              style={{ border: "1px solid #eee", borderRadius: 12, padding: 12 }}
+              href={`/fandoms/${f.slug ?? f.id}`}
+              className="group block bg-white border border-gray-200 rounded-2xl p-6 hover:shadow-lg hover:border-gray-300 transition-all"
             >
-              <Link
-                href={`/fandoms/${f.slug ?? f.id}`}
-                style={{ textDecoration: "none", color: "inherit" }}
-              >
-                <div style={{ fontWeight: 600 }}>{f.name}</div>
-                {f.category?.name && (
-                  <div style={{ color: "#0a66c2", fontSize: 12, marginTop: 2 }}>
-                    {f.category.name}
-                  </div>
-                )}
-                {f.description && (
-                  <div style={{ color: "#666", fontSize: 13, marginTop: 4 }}>
-                    {f.description}
-                  </div>
-                )}
-                <div style={{ marginTop: 8, fontSize: 12, color: "#0a66c2" }}>
-                  Open →
+              <div className="font-semibold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">
+                {f.name}
+              </div>
+              {f.category?.name && (
+                <div className="inline-block px-2 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded-full mb-3">
+                  {f.category.name}
                 </div>
-              </Link>
-            </li>
+              )}
+              {f.description && (
+                <p className="text-sm text-gray-600 line-clamp-3 mb-4">
+                  {f.description}
+                </p>
+              )}
+              <div className="text-xs font-medium text-blue-600">
+                Explore →
+              </div>
+            </Link>
           ))}
-        </ul>
+        </div>
       )}
     </main>
   );
@@ -122,16 +110,11 @@ function CategoryPill({
   return (
     <Link
       href={href}
-      style={{
-        fontSize: 13,
-        border: "1px solid",
-        borderColor: active ? "#111" : "#ddd",
-        background: active ? "#111" : "#fff",
-        color: active ? "#fff" : "#111",
-        padding: "6px 10px",
-        borderRadius: 999,
-        textDecoration: "none",
-      }}
+      className={`text-sm px-4 py-2 rounded-full border transition-all font-medium ${
+        active
+          ? "bg-gray-900 text-white border-gray-900"
+          : "bg-white text-gray-700 border-gray-300 hover:border-gray-400"
+      }`}
     >
       {label}
     </Link>
