@@ -7,8 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth import require_user
 from app.db import get_db
-from app.models import Comment, Post
+from app.models import Comment, Post, User
 from app.schemas import CommentCreate, CommentOut
 
 router = APIRouter()
@@ -22,12 +23,12 @@ def is_clean(text: str) -> bool:
     return not any(bad in t for bad in BANNED)
 
 
-# NOTE: using a fake user_id=1 until auth is wired
-FAKE_USER_ID = 1
-
-
 @router.post("", response_model=CommentOut, status_code=status.HTTP_201_CREATED)
-async def create_comment(payload: CommentCreate, db: AsyncSession = Depends(get_db)):
+async def create_comment(
+    payload: CommentCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_user),
+):
     if not is_clean(payload.body):
         raise HTTPException(status_code=400, detail="Your comment contains banned words.")
 
@@ -35,7 +36,7 @@ async def create_comment(payload: CommentCreate, db: AsyncSession = Depends(get_
     if not post:
         raise HTTPException(status_code=400, detail="Invalid post_id")
 
-    c = Comment(post_id=payload.post_id, user_id=FAKE_USER_ID, body=payload.body)
+    c = Comment(post_id=payload.post_id, user_id=current_user.id, body=payload.body)
     db.add(c)
     await db.commit()
     await db.refresh(c)

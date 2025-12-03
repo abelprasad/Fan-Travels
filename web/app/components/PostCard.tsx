@@ -109,7 +109,7 @@ export default function PostCard({ post }: { post: Post }) {
                                 comments.map(c => (
                                     <div key={c.id} className="bg-gray-50 p-3 rounded-lg text-sm">
                                         <div className="flex justify-between items-baseline mb-1">
-                                            <span className="font-medium text-gray-900">User #{c.user_id}</span>
+                                            <span className="font-medium text-gray-900">{c.user.username}</span>
                                             <span className="text-xs text-gray-400">{new Date(c.created_at).toLocaleDateString()}</span>
                                         </div>
                                         <p className="text-gray-700">{c.body}</p>
@@ -119,23 +119,29 @@ export default function PostCard({ post }: { post: Post }) {
                         </div>
 
                         {/* Add Comment Form */}
-                        <form onSubmit={handleSubmitComment} className="flex gap-2">
-                            <input
-                                type="text"
-                                value={newComment}
-                                onChange={(e) => setNewComment(e.target.value)}
-                                placeholder="Write a comment..."
-                                className="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                disabled={submitting}
-                            />
-                            <button
-                                type="submit"
-                                disabled={submitting || !newComment.trim()}
-                                className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                            >
-                                {submitting ? "..." : "Post"}
-                            </button>
-                        </form>
+                        {user ? (
+                            <form onSubmit={handleSubmitComment} className="flex gap-2">
+                                <input
+                                    type="text"
+                                    value={newComment}
+                                    onChange={(e) => setNewComment(e.target.value)}
+                                    placeholder="Write a comment..."
+                                    className="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    disabled={submitting}
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={submitting || !newComment.trim()}
+                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                >
+                                    {submitting ? "..." : "Post"}
+                                </button>
+                            </form>
+                        ) : (
+                            <div className="text-center text-gray-500 text-sm py-2">
+                                Please log in to comment
+                            </div>
+                        )}
                     </div>
                 )}
             </div>

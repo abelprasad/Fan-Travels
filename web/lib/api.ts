@@ -136,6 +136,10 @@ export type PostComment = {
   body: string;
   is_hidden: boolean;
   created_at: string;
+  user: {
+    id: number;
+    username: string;
+  };
 };
 
 export async function fetchComments(
@@ -155,9 +159,15 @@ export async function createComment(data: {
   post_id: number;
   body: string;
 }): Promise<PostComment> {
+  const token = localStorage.getItem("access_token");
+  const headers: HeadersInit = { "Content-Type": "application/json" };
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
   const res = await fetch(`${API_URL}/comments`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(data),
   });
   if (!res.ok) throw new Error(await res.text());

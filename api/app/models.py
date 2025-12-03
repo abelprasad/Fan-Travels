@@ -199,9 +199,7 @@ class Comment(Base):
         index=True,
     )
 
-    # If you have a users table, switch to the ForeignKey line:
-    # user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    user_id: Mapped[int] = mapped_column(Integer, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
 
     body: Mapped[str] = mapped_column(String(400))
     is_hidden: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -212,7 +210,7 @@ class Comment(Base):
 
     # relationships
     post: Mapped["Post"] = relationship(back_populates="comments", lazy="selectin")
-    # user: Mapped["User"] = relationship(back_populates="comments", lazy="selectin")  # enable if User present
+    user: Mapped["User"] = relationship(lazy="selectin")
 
 
 __all__ = [

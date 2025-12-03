@@ -141,6 +141,11 @@ class CommentCreate(BaseModel):
     body: str = Field(..., min_length=1, max_length=400)
 
 
+class CommentUser(ORMMixin):
+    id: int
+    username: str
+
+
 class CommentOut(ORMMixin):
     id: int
     post_id: int
@@ -148,6 +153,7 @@ class CommentOut(ORMMixin):
     body: str
     is_hidden: bool
     created_at: datetime
+    user: CommentUser
 
 
 # ===========================
