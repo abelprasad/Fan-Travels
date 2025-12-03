@@ -1,0 +1,281 @@
+// lib/api.ts
+
+// --- Base ---
+export const API_URL =
+  process.env.NEXT_PUBLIC_API_BASE || "http://127.0.0.1:8000/api";
+
+// Helper to get the base URL without /api
+export const API_BASE = API_URL.replace(/\/api$/, '');
+
+// If you created lib/types.ts (optional), import Fandom/Location/Review/Category
+// For now we inline simple shapes in TS signatures.
+
+// ======================
+// Sites (UNESCO catalog)
+// ======================
+export type Site = {
+  id: number;
+  name: string;
+  country: string;
+  lat: number;
+  lng: number;
+  summary?: string;
+};
+
+export async function fetchSites(): Promise<Site[]> {
+  const res = await fetch(`${API_URL}/sites`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch sites");
+  return res.json();
+}
+
+export async function createSite(data: {
+  name: string;
+  country: string;
+  lat: number;
+  lng: number;
+  summary?: string;
+}) {
+  const res = await fetch(`${API_URL}/sites`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error("Failed to create site");
+  return res.json();
+}
+
+export async function fetchSite(id: number): Promise<Site> {
+  const res = await fetch(`${API_URL}/sites/${id}`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch site");
+  return res.json();
+}
+
+// ======================
+// Posts (attached to Sites)
+// ======================
+export type PostPhoto = { id: number; post_id: number; file_key: string };
+
+export type Post = {
+  id: number;
+  site_id: number;
+  caption?: string | null;
+  created_at: string;
+  photos: PostPhoto[];
+  site: Site;
+};
+
+export type PostCreated = {
+  post_id: number;
+  upload_urls: { key: string; put_url: string }[];
+};
+
+export async function fetchPostsBySite(
+  siteId: number,
+  page = 1,
+  size = 50
+): Promise<Post[]> {
+  const res = await fetch(
+    `${API_URL}/posts?site_id=${siteId}&page=${page}&size=${size}`,
+    { cache: "no-store" }
+  );
+  if (!res.ok) throw new Error("Failed to fetch posts");
+  return res.json();
+}
+
+export async function fetchPosts(page = 1, size = 50): Promise<Post[]> {
+  const res = await fetch(`${API_URL}/posts?page=${page}&size=${size}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error("Failed to fetch posts");
+  return res.json();
+}
+
+export async function fetchPost(id: number): Promise<Post> {
+  const res = await fetch(`${API_URL}/posts/${id}`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch post");
+  return res.json();
+}
+
+export async function createPost(data: {
+  site_id: number;
+  caption?: string | null;
+  photos?: number; // default 0 if no uploads yet
+}): Promise<PostCreated> {
+  const payload = { photos: 0, ...data };
+  const res = await fetch(`${API_URL}/posts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function uploadPostPhoto(
+  postId: number,
+  file: File
+): Promise<{ file_key: string }> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_URL}/posts/${postId}/photo-upload`, {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ======================
+// Post comments (by post_id)
+// ======================
+export type PostComment = {
+  id: number;
+  post_id: number;
+  user_id: number;
+  body: string;
+  is_hidden: boolean;
+  created_at: string;
+};
+
+export async function fetchComments(
+  postId: number,
+  page = 1,
+  size = 50
+): Promise<PostComment[]> {
+  const res = await fetch(
+    `${API_URL}/comments?post_id=${postId}&page=${page}&size=${size}`,
+    { cache: "no-store" }
+  );
+  if (!res.ok) throw new Error("Failed to fetch comments");
+  return res.json();
+}
+
+export async function createComment(data: {
+  post_id: number;
+  body: string;
+}): Promise<PostComment> {
+  const res = await fetch(`${API_URL}/comments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ======================
+// Fandoms + Locations under a fandom
+// ======================
+export type Category = { id: number; slug: string; name: string };
+export type Fandom = {
+  id: number;
+  slug: string;
+  name: string;
+  description?: string;
+  cover_image_url?: string;
+  category_id?: number | null;
+  category?: Category | null;
+};
+
+export async function fetchCategories(): Promise<Category[]> {
+  const res = await fetch(`${API_URL}/categories`, { cache: "no-store" });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// Admin create category (send X-Admin-Token header)
+export async function adminCreateCategory(
+  data: { slug: string; name: string },
+  adminToken: string
+): Promise<Category> {
+  const res = await fetch(`${API_URL}/categories`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Admin-Token": adminToken,
+    },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function fetchFandoms(
+  q = "",
+  category?: string | number
+): Promise<Fandom[]> {
+  const qs = new URLSearchParams();
+  if (q) qs.set("q", q);
+  if (category !== undefined && category !== null && `${category}`.trim() !== "") {
+    qs.set("category", String(category));
+  }
+  const url = `${API_URL}/fandoms${qs.toString() ? `?${qs}` : ""}`;
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch fandoms");
+  return res.json();
+}
+
+export async function fetchFandomBySlug(slug: string): Promise<Fandom> {
+  const res = await fetch(`${API_URL}/fandoms/${slug}`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch fandom");
+  return res.json();
+}
+
+// Admin create fandom (send X-Admin-Token header)
+export async function adminCreateFandom(
+  data: { slug: string; name: string; description?: string; cover_image_url?: string; category_id?: number | null },
+  adminToken: string
+): Promise<Fandom> {
+  const res = await fetch(`${API_URL}/fandoms`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Admin-Token": adminToken,
+    },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// locations tied to a fandom
+export async function fetchLocationsByFandom(
+  fandomId: number,
+  q = ""
+): Promise<Site[]> {
+  const url = q
+    ? `${API_URL}/fandoms/${fandomId}/locations?q=${encodeURIComponent(q)}`
+    : `${API_URL}/fandoms/${fandomId}/locations`;
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch locations");
+  return res.json();
+}
+
+// user flow: create location and attach to fandom in one step
+export async function createLocationForFandom(
+  fandomId: number,
+  data: { name: string; country: string; lat: number; lng: number; summary?: string }
+): Promise<Site> {
+  const res = await fetch(`${API_URL}/fandoms/${fandomId}/locations:new`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// optional: attach existing site
+export async function attachExistingLocation(
+  fandomId: number,
+  siteId: number
+): Promise<Site[]> {
+  const res = await fetch(`${API_URL}/fandoms/${fandomId}/locations/attach`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ site_id: siteId }),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}

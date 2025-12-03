@@ -1,0 +1,16 @@
+fastapi==0.115.2
+uvicorn[standard]==0.30.6
+pydantic==2.9.2
+SQLAlchemy==2.0.36
+alembic==1.13.2
+asyncpg==0.29.0         # only used if you switch to Postgres
+aiosqlite==0.20.0       # used for SQLite in dev
+python-multipart==0.0.9
+boto3==1.35.23          # optional; used if you configure S3 later
+greenlet==3.0.3
+pydantic-settings
+python-multipart
+passlib[bcrypt]
+python-jose[cryptography]
+bcrypt<5.0  # passlib requires bcrypt <5.0 due to API changes
+email-validator>=2.0.0  # required for EmailStr in pydantic

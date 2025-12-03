@@ -1,0 +1,23 @@
+<<<<<<< HEAD
+
+# local dev artifacts
+*.db
+*.sqlite
+.env
+__pycache__/
+.venv/
+=======
+web/.next/
+web/node_modules/
+**/__pycache__/
+*.pyc
+.venv/
+.DS_Store
+>>>>>>> 1fe3d21a02944983fa70fe0f1fb6f7344b42583e
+
+# Ignore Python cache
+__pycache__/
+*.pyc
+
+# Ignore venv
+venv/

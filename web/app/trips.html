@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FanTravels | My Trips</title>
+    <link rel="stylesheet" href="../lib/style.css">
+</head>
+<body>
+    <header>
+        <h1>My Trips</h1>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="destinations.html">Destinations</a>
+            <a href="about.html">About</a>
+        </nav>
+    </header>
+
+    <main>
+        <section>
+            <h2>Upcoming Trips</h2>
+            <div id="trip-list" class="card-container"></div>
+        </section>
+
+        <section>
+            <h2>Add a New Trip</h2>
+            <form id="trip-form">
+                <label for="destination">Destination:</label>
+                <input type="text" id="destination" name="destination" required>
+
+                <label for="date">Date:</label>
+                <input type="date" id="date" name="date" required>
+
+                <label for="notes">Notes:</label>
+                <textarea id="notes" name="notes"></textarea>
+
+                <button type="submit" class="btn">Add Trip</button>
+            </form>
+        </section>
+    </main>
+
+    <script src="js/trips.js"></script>
+</body>
+</html>
