@@ -72,6 +72,7 @@ class UnescoSite(Base):
     name: Mapped[str] = mapped_column(String(200), index=True)
     country: Mapped[str] = mapped_column(String(80), index=True)
     summary: Mapped[Optional[str]] = mapped_column(Text, default=None)
+    image_url: Mapped[Optional[str]] = mapped_column(Text, default=None)
     lat: Mapped[float] = mapped_column(Float)
     lng: Mapped[float] = mapped_column(Float)
 

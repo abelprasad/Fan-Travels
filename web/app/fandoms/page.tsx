@@ -20,12 +20,12 @@ export default async function FandomsIndex({
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Explore Fandoms</h1>
-        <p className="text-gray-600">Discover UNESCO sites connected to your favorite fandoms</p>
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">Explore Fandoms</h1>
+        <p className="text-gray-600 dark:text-gray-400">Discover UNESCO sites connected to your favorite fandoms</p>
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-2xl border border-gray-200 p-6 mb-8 shadow-sm">
+      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-6 mb-8 shadow-sm">
         <form className="grid grid-cols-1 md:grid-cols-[1fr_auto] gap-4">
           <input
             name="q"
@@ -65,23 +65,43 @@ export default async function FandomsIndex({
             <Link
               key={f.id}
               href={`/fandoms/${f.slug ?? f.id}`}
-              className="group block bg-white border border-gray-200 rounded-2xl p-6 hover:shadow-lg hover:border-gray-300 transition-all"
+              className="group block relative overflow-hidden rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1"
             >
-              <div className="font-semibold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">
-                {f.name}
+              {/* Background Image */}
+              <div className="absolute inset-0">
+                {f.cover_image_url ? (
+                  <img
+                    src={f.cover_image_url}
+                    alt={f.name}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-blue-500 to-purple-600" />
+                )}
               </div>
-              {f.category?.name && (
-                <div className="inline-block px-2 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded-full mb-3">
-                  {f.category.name}
+
+              {/* Gradient Overlay */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+
+              {/* Content */}
+              <div className="relative p-6 h-64 flex flex-col justify-end">
+                {f.category?.name && (
+                  <div className="inline-block px-3 py-1 bg-white/20 backdrop-blur-sm text-white text-xs font-medium rounded-full mb-3 w-fit">
+                    {f.category.name}
+                  </div>
+                )}
+                <div className="font-bold text-white text-xl mb-2 group-hover:text-blue-300 transition-colors">
+                  {f.name}
                 </div>
-              )}
-              {f.description && (
-                <p className="text-sm text-gray-600 line-clamp-3 mb-4">
-                  {f.description}
-                </p>
-              )}
-              <div className="text-xs font-medium text-blue-600">
-                Explore →
+                {f.description && (
+                  <p className="text-sm text-gray-200 line-clamp-2 mb-3">
+                    {f.description}
+                  </p>
+                )}
+                <div className="text-xs font-medium text-blue-300 flex items-center gap-1">
+                  Explore
+                  <span className="group-hover:translate-x-1 transition-transform">→</span>
+                </div>
               </div>
             </Link>
           ))}

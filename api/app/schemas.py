@@ -62,6 +62,7 @@ class SiteCreate(BaseModel):
     lat: float
     lng: float
     summary: Optional[str] = None
+    image_url: Optional[str] = None
 
 
 class SiteUpdate(BaseModel):
@@ -70,6 +71,7 @@ class SiteUpdate(BaseModel):
     lat: Optional[float] = None
     lng: Optional[float] = None
     summary: Optional[str] = None
+    image_url: Optional[str] = None
 
 
 class SiteOut(ORMMixin):
@@ -79,6 +81,7 @@ class SiteOut(ORMMixin):
     lat: float
     lng: float
     summary: Optional[str] = None
+    image_url: Optional[str] = None
 
 
 # ===========================

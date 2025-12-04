@@ -20,6 +20,7 @@ export type Site = {
   lat: number;
   lng: number;
   summary?: string;
+  image_url?: string;
 };
 
 export async function fetchSites(): Promise<Site[]> {
@@ -287,5 +288,66 @@ export async function attachExistingLocation(
     body: JSON.stringify({ site_id: siteId }),
   });
   if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// ======================
+// Check-ins (GPS location visits)
+// ======================
+export type Checkin = {
+  id: number;
+  user_id: number;
+  site_id: number;
+  lat: number;
+  lng: number;
+  created_at: string;
+};
+
+export type CheckinStats = {
+  site_id: number;
+  name: string;
+  country: string;
+  count: number;
+};
+
+export async function createCheckin(data: {
+  site_id: number;
+  lat: number;
+  lng: number;
+}): Promise<Checkin> {
+  const res = await fetch(`${API_URL}/checkins`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    if (res.status === 409) {
+      throw new Error("You have already checked in to this site.");
+    }
+    throw new Error(await res.text());
+  }
+  return res.json();
+}
+
+export async function fetchCheckins(
+  userId?: number,
+  siteId?: number,
+  page = 1,
+  size = 50
+): Promise<Checkin[]> {
+  const qs = new URLSearchParams({ page: String(page), size: String(size) });
+  if (userId !== undefined) qs.set("user_id", String(userId));
+  if (siteId !== undefined) qs.set("site_id", String(siteId));
+
+  const res = await fetch(`${API_URL}/checkins?${qs}`, { cache: "no-store" });
+  if (!res.ok) throw new Error("Failed to fetch check-ins");
+  return res.json();
+}
+
+export async function fetchCheckinStats(limit = 20): Promise<CheckinStats[]> {
+  const res = await fetch(`${API_URL}/checkins/stats/by-site?limit=${limit}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error("Failed to fetch check-in stats");
   return res.json();
 }

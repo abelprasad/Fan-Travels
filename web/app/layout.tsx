@@ -3,6 +3,8 @@ import "./globals.css";
 import Link from "next/link";
 import { AuthProvider } from "../lib/auth-context";
 import Navigation from "./Navigation";
+import { Providers } from "./providers";
+import { ToastContainer } from "./components/ToastContainer";
 
 export const metadata = {
   title: "FanTravels - UNESCO Sites & Fandoms",
@@ -11,13 +13,14 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
-        <AuthProvider>
-          <Navigation />
-          <div className="min-h-screen">
-            {children}
-          </div>
+        <Providers>
+          <AuthProvider>
+            <Navigation />
+            <div className="min-h-screen">
+              {children}
+            </div>
         <footer className="bg-gray-900 text-gray-400 py-12 mt-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -47,7 +50,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
           </div>
         </footer>
-        </AuthProvider>
+            <ToastContainer />
+          </AuthProvider>
+        </Providers>
       </body>
     </html>
   );

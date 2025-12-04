@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { fetchSite, fetchPostsBySite, type Site, type Post } from "../../../lib/api";
 import PostCreate from "../../components/PostCreate";
 import PostCard from "../../components/PostCard";
+import { CheckinButton } from "../../components/CheckinButton";
+import { CheckinList } from "../../components/CheckinList";
 import { useParams } from "next/navigation";
 
 export default function SitePage() {
@@ -41,7 +43,7 @@ export default function SitePage() {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto p-6">
-        <div className="text-center text-gray-500">Loading...</div>
+        <div className="text-center text-gray-500 dark:text-gray-400">Loading...</div>
       </div>
     );
   }
@@ -49,29 +51,36 @@ export default function SitePage() {
   if (!site) {
     return (
       <div className="max-w-4xl mx-auto p-6">
-        <div className="text-center text-red-600">Site not found</div>
+        <div className="text-center text-red-600 dark:text-red-400">Site not found</div>
       </div>
     );
   }
 
   return (
     <div className="max-w-4xl mx-auto p-6">
-      <header className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">{site.name}</h1>
-        <div className="text-gray-600 flex items-center gap-2">
-          <span>📍</span>
-          <span>{site.country}</span>
+      <header className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 mb-6 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4 mb-4">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">{site.name}</h1>
+            <div className="text-gray-600 dark:text-gray-400 flex items-center gap-2">
+              <span>📍</span>
+              <span>{site.country}</span>
+            </div>
+          </div>
+          <CheckinButton siteId={siteId} siteName={site.name} />
         </div>
         {site.summary && (
-          <p className="mt-4 text-gray-700">{site.summary}</p>
+          <p className="mt-4 text-gray-700 dark:text-gray-300">{site.summary}</p>
         )}
       </header>
+
+      <CheckinList siteId={siteId} />
 
       <PostCreate siteId={siteId} onPostCreated={handlePostCreated} />
 
       <div className="space-y-4">
         {posts.length === 0 ? (
-          <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-500">
+          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-8 text-center text-gray-500 dark:text-gray-400">
             No posts yet. Be the first to share your experience!
           </div>
         ) : (
