@@ -229,7 +229,10 @@ export async function fetchFandoms(
 
 export async function fetchFandomBySlug(slug: string): Promise<Fandom> {
   const res = await fetch(`${API_URL}/fandoms/${slug}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to fetch fandom");
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Failed to fetch fandom: ${res.status} ${text}`);
+  }
   return res.json();
 }
 
@@ -245,6 +248,44 @@ export async function adminCreateFandom(
       "X-Admin-Token": adminToken,
     },
     body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// Admin update fandom (send X-Admin-Token header)
+export async function adminUpdateFandom(
+  fandomId: number,
+  data: { slug: string; name: string; description?: string; cover_image_url?: string; category_id?: number | null },
+  adminToken: string
+): Promise<Fandom> {
+  const res = await fetch(`${API_URL}/fandoms/${fandomId}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Admin-Token": adminToken,
+    },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// Admin upload fandom image
+export async function uploadFandomImage(
+  fandomId: number,
+  file: File,
+  adminToken: string
+): Promise<{ file_key: string; fandom: Fandom }> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${API_URL}/fandoms/${fandomId}/image-upload`, {
+    method: "POST",
+    headers: {
+      "X-Admin-Token": adminToken,
+    },
+    body: formData,
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();

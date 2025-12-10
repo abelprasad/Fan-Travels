@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useAuth } from "../lib/auth-context";
 import { useRouter, usePathname } from "next/navigation";
-import { Theater, Map, Plus, LogOut, LogIn, UserPlus } from "lucide-react";
+import { Theater, Map, Plus, LogOut, LogIn, UserPlus, Shield } from "lucide-react";
 import { ThemeToggle } from "./components/ThemeToggle";
 
 export default function Navigation() {
@@ -54,6 +54,17 @@ export default function Navigation() {
               <Plus className="w-4 h-4" />
               Add Site
             </Link>
+
+            {/* Admin Link - Only show for admin users */}
+            {user?.is_admin && (
+              <Link
+                href="/admin/fandoms"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-red-500 text-white font-medium hover:from-orange-600 hover:to-red-600 transition-all shadow-sm"
+              >
+                <Shield className="w-4 h-4" />
+                Admin
+              </Link>
+            )}
 
             <ThemeToggle />
 

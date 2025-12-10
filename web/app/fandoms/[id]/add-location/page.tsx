@@ -7,11 +7,11 @@ import {
   fetchFandomBySlug,
   createLocationForFandom,
   type Fandom,
-} from "@/lib/api";
+} from "../../../../lib/api";
 
-export default function AddLocationPage({ params }: { params: { slug: string } }) {
+export default function AddLocationPage({ params }: { params: { id: string } }) {
   const router = useRouter();
-  const { slug } = params;
+  const slug = params.id;
 
   const [fandom, setFandom] = useState<Fandom | null>(null);
   const [loading, setLoading] = useState(true);

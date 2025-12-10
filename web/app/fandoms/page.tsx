@@ -1,7 +1,16 @@
 // app/fandoms/page.tsx
 import Link from "next/link";
-import { fetchFandoms, fetchCategories } from "../../lib/api";
+import { fetchFandoms, fetchCategories, API_BASE } from "../../lib/api";
 import type { Fandom, Category } from "../../lib/types";
+
+// Helper to resolve image URLs
+function getImageUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (url.startsWith('/static')) {
+    return `${API_BASE}${url}`;
+  }
+  return url;
+}
 
 export default async function FandomsIndex({
   searchParams,
@@ -71,7 +80,7 @@ export default async function FandomsIndex({
               <div className="absolute inset-0">
                 {f.cover_image_url ? (
                   <img
-                    src={f.cover_image_url}
+                    src={getImageUrl(f.cover_image_url) || ''}
                     alt={f.name}
                     className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                   />

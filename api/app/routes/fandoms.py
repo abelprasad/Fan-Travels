@@ -1,9 +1,11 @@
 # app/routes/fandoms.py
 from __future__ import annotations
 
+import os
+import uuid
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Header, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Header, Query, status, UploadFile, File
 from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -75,7 +77,13 @@ async def list_fandoms(
 
 @router.get("/fandoms/{slug}", response_model=schemas.FandomRead)
 async def get_fandom(slug: str, db: AsyncSession = Depends(get_session)):
+    # Try to find by slug first
     f = (await db.execute(select(models.Fandom).where(models.Fandom.slug == slug))).scalar_one_or_none()
+
+    # If not found and slug is numeric, try to find by ID
+    if not f and slug.isdigit():
+        f = (await db.execute(select(models.Fandom).where(models.Fandom.id == int(slug)))).scalar_one_or_none()
+
     if not f:
         raise HTTPException(status_code=404, detail="Fandom not found")
     return f
@@ -124,6 +132,98 @@ async def create_fandom(payload: schemas.FandomCreate, db: AsyncSession = Depend
     await db.commit()
     await db.refresh(f)
     return f
+
+
+@router.put("/fandoms/{fandom_id}", response_model=schemas.FandomRead, dependencies=[Depends(require_admin)])
+async def update_fandom(
+    fandom_id: int,
+    payload: schemas.FandomCreate,
+    db: AsyncSession = Depends(get_session)
+):
+    """Update an existing fandom (admin only)"""
+    fandom = await db.get(models.Fandom, fandom_id)
+    if not fandom:
+        raise HTTPException(status_code=404, detail="Fandom not found")
+
+    # Check for duplicate slug/name (excluding current fandom)
+    dup = (await db.execute(select(models.Fandom).where(
+        ((models.Fandom.slug == payload.slug) | (models.Fandom.name == payload.name)) &
+        (models.Fandom.id != fandom_id)
+    ))).scalar_one_or_none()
+    if dup:
+        raise HTTPException(status_code=400, detail="Another fandom with same slug or name exists")
+
+    # Handle category creation if provided
+    category_id = payload.category_id
+    if payload.new_category:
+        existing_cat = (await db.execute(select(models.Category).where(
+            (models.Category.slug == payload.new_category.slug) |
+            (models.Category.name == payload.new_category.name)
+        ))).scalar_one_or_none()
+
+        if existing_cat:
+            category_id = existing_cat.id
+        else:
+            new_cat = models.Category(
+                slug=payload.new_category.slug,
+                name=payload.new_category.name
+            )
+            db.add(new_cat)
+            await db.flush()
+            category_id = new_cat.id
+
+    # Update fandom fields
+    fandom.slug = payload.slug
+    fandom.name = payload.name
+    fandom.description = payload.description
+    fandom.cover_image_url = payload.cover_image_url
+    fandom.category_id = category_id
+
+    await db.commit()
+    await db.refresh(fandom)
+    return fandom
+
+
+# Image upload for fandoms
+UPLOAD_DIR = "app/static/uploads"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+
+@router.post("/fandoms/{fandom_id}/image-upload", dependencies=[Depends(require_admin)])
+async def upload_fandom_image(
+    fandom_id: int,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_session),
+):
+    """Upload a cover image for a fandom (admin only)"""
+    # Verify fandom exists
+    fandom = await db.get(models.Fandom, fandom_id)
+    if not fandom:
+        raise HTTPException(status_code=404, detail="Fandom not found")
+
+    # Check file is an image
+    if not file.content_type or not file.content_type.startswith("image/"):
+        raise HTTPException(status_code=400, detail="File must be an image")
+
+    # Generate unique filename
+    ext = file.filename.split(".")[-1] if file.filename else "jpg"
+    unique_name = f"{uuid.uuid4()}.{ext}"
+    save_path = os.path.join(UPLOAD_DIR, unique_name)
+    file_key = f"/static/uploads/{unique_name}"
+
+    # Save to disk
+    with open(save_path, "wb") as f:
+        f.write(await file.read())
+
+    # Update fandom cover_image_url
+    fandom.cover_image_url = file_key
+    await db.commit()
+    await db.refresh(fandom)
+
+    return {
+        "file_key": file_key,
+        "fandom": fandom
+    }
 
 
 # -----------------------------
