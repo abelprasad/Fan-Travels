@@ -5,10 +5,22 @@ export const API_URL =
   process.env.NEXT_PUBLIC_API_BASE || "http://127.0.0.1:8000/api";
 
 // Helper to get the base URL without /api
-export const API_BASE = API_URL.replace(/\/api$/, '');
+export const API_BASE = API_URL.replace(/\/api$/, "");
 
-// If you created lib/types.ts (optional), import Fandom/Location/Review/Category
-// For now we inline simple shapes in TS signatures.
+// Small helper to add Authorization header from localStorage (JWT)
+function authHeaders(base: Record<string, string> = {}): Record<string, string> {
+  const headers: Record<string, string> = { ...base };
+
+  if (typeof window !== "undefined") {
+    const token = localStorage.getItem("access_token");
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+  }
+
+  return headers;
+}
+
 
 // ======================
 // Sites (UNESCO catalog)
@@ -105,12 +117,13 @@ export async function createPost(data: {
   const payload = { photos: 0, ...data };
   const res = await fetch(`${API_URL}/posts`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
+
 
 export async function uploadPostPhoto(
   postId: number,
@@ -156,24 +169,43 @@ export async function fetchComments(
   return res.json();
 }
 
+function mapPostCommentToComment(pc: PostComment): Comment {
+  return {
+    id: String(pc.id),
+    post_id: String(pc.post_id),
+    body: pc.body,
+    created_at: pc.created_at,
+    author: pc.user
+      ? {
+          id: String(pc.user.id),
+          name: pc.user.username,
+          avatar_url: undefined, // you can wire this later if you add it
+        }
+      : undefined,
+  };
+}
+
+// High-level helper for the frontend
+export async function getComments(postId: string): Promise<Comment[]> {
+  // backend expects a number, your component uses string → convert here
+  const raw = await fetchComments(Number(postId));
+  return raw.map(mapPostCommentToComment);
+}
+
+
 export async function createComment(data: {
   post_id: number;
   body: string;
 }): Promise<PostComment> {
-  const token = localStorage.getItem("access_token");
-  const headers: HeadersInit = { "Content-Type": "application/json" };
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
-  }
-
   const res = await fetch(`${API_URL}/comments`, {
     method: "POST",
-    headers,
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(data),
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
+
 
 // ======================
 // Fandoms + Locations under a fandom
@@ -218,7 +250,11 @@ export async function fetchFandoms(
 ): Promise<Fandom[]> {
   const qs = new URLSearchParams();
   if (q) qs.set("q", q);
-  if (category !== undefined && category !== null && `${category}`.trim() !== "") {
+  if (
+    category !== undefined &&
+    category !== null &&
+    `${category}`.trim() !== ""
+  ) {
     qs.set("category", String(category));
   }
   const url = `${API_URL}/fandoms${qs.toString() ? `?${qs}` : ""}`;
@@ -238,7 +274,13 @@ export async function fetchFandomBySlug(slug: string): Promise<Fandom> {
 
 // Admin create fandom (send X-Admin-Token header)
 export async function adminCreateFandom(
-  data: { slug: string; name: string; description?: string; cover_image_url?: string; category_id?: number | null },
+  data: {
+    slug: string;
+    name: string;
+    description?: string;
+    cover_image_url?: string;
+    category_id?: number | null;
+  },
   adminToken: string
 ): Promise<Fandom> {
   const res = await fetch(`${API_URL}/fandoms`, {
@@ -307,7 +349,13 @@ export async function fetchLocationsByFandom(
 // user flow: create location and attach to fandom in one step
 export async function createLocationForFandom(
   fandomId: number,
-  data: { name: string; country: string; lat: number; lng: number; summary?: string }
+  data: {
+    name: string;
+    country: string;
+    lat: number;
+    lng: number;
+    summary?: string;
+  }
 ): Promise<Site> {
   const res = await fetch(`${API_URL}/fandoms/${fandomId}/locations:new`, {
     method: "POST",
@@ -330,6 +378,49 @@ export async function attachExistingLocation(
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
+}
+
+import type { UserStats, UserBadge, LeaderboardEntry, Comment } from "./types";
+
+// --- Gamification ---
+
+export async function fetchMyStats(): Promise<UserStats> {
+  const res = await fetch(`${API_URL}/gamification/me/stats`, {
+    cache: "no-store",
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function fetchMyBadges(): Promise<UserBadge[]> {
+  const res = await fetch(`${API_URL}/gamification/me/badges`, {
+    cache: "no-store",
+    headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
+  const res = await fetch(`${API_URL}/gamification/leaderboard`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// Optional: manual custom events if you ever need them from the frontend
+export async function sendGamificationEvent(
+  type: string,
+  siteSlug?: string
+): Promise<void> {
+  const res = await fetch(`${API_URL}/gamification/events`, {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ type, site_slug: siteSlug }),
+  });
+  if (!res.ok) throw new Error(await res.text());
 }
 
 // ======================
@@ -358,7 +449,7 @@ export async function createCheckin(data: {
 }): Promise<Checkin> {
   const res = await fetch(`${API_URL}/checkins`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(data),
   });
   if (!res.ok) {
@@ -385,10 +476,59 @@ export async function fetchCheckins(
   return res.json();
 }
 
-export async function fetchCheckinStats(limit = 20): Promise<CheckinStats[]> {
-  const res = await fetch(`${API_URL}/checkins/stats/by-site?limit=${limit}`, {
-    cache: "no-store",
-  });
+export async function fetchCheckinStats(
+  limit = 20
+): Promise<CheckinStats[]> {
+  const res = await fetch(
+    `${API_URL}/checkins/stats/by-site?limit=${limit}`,
+    {
+      cache: "no-store",
+    }
+  );
   if (!res.ok) throw new Error("Failed to fetch check-in stats");
   return res.json();
 }
+
+// -----------------------------
+// Aggregate API helper object
+// -----------------------------
+export const api = {
+  // sites
+  fetchSites,
+  createSite,
+  fetchSite,
+
+  // posts
+  fetchPostsBySite,
+  fetchPosts,
+  fetchPost,
+  createPost,
+  uploadPostPhoto,
+
+  // comments
+  fetchComments,  // low-level
+  getComments,    // high-level used by CommentList
+  createComment,
+
+  // fandoms / categories / locations
+  fetchCategories,
+  adminCreateCategory,
+  fetchFandoms,
+  fetchFandomBySlug,
+  adminCreateFandom,
+  fetchLocationsByFandom,
+  createLocationForFandom,
+  attachExistingLocation,
+
+  // gamification
+  fetchMyStats,
+  fetchMyBadges,
+  fetchLeaderboard,
+  sendGamificationEvent,
+
+  // check-ins
+  createCheckin,
+  fetchCheckins,
+  fetchCheckinStats,
+};
+

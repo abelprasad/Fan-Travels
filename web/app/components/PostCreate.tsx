@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { createPost, uploadPostPhoto } from "../../lib/api";
+import { createPost, uploadPostPhoto, fetchMyStats } from "../../lib/api";
 
 interface PostCreateProps {
   siteId: number;
@@ -80,6 +80,19 @@ export default function PostCreate({ siteId, onPostCreated }: PostCreateProps) {
       if (onPostCreated) {
         onPostCreated();
       }
+      try {
+        const freshStats = await fetchMyStats();
+        window.dispatchEvent(
+          new CustomEvent("gamification:updated", {
+            detail: freshStats,
+          })
+        );
+      } catch (err) {
+        console.error("Failed to refresh gamification stats", err);
+        // not critical – post still succeeded
+      }
+
+
     } catch (err) {
       console.error("Failed to create post:", err);
       setError("Failed to create post. Please try again.");

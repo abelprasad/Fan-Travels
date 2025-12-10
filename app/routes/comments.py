@@ -8,8 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db
-from app.models import Comment, Post
+from app.models import Comment, Post, User
 from app.schemas import CommentCreate, CommentOut
+from app.services_gamification import record_event
+from app.auth import get_current_user
 
 router = APIRouter()
 
@@ -22,34 +24,39 @@ def is_clean(text: str) -> bool:
     return not any(bad in t for bad in BANNED)
 
 
-# NOTE: using a fake user_id=1 until auth is wired
-FAKE_USER_ID = 1
-
-
 @router.post("", response_model=CommentOut, status_code=status.HTTP_201_CREATED)
-async def create_comment(payload: CommentCreate, db: AsyncSession = Depends(get_db)):
+async def create_comment(
+    payload: CommentCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     if not is_clean(payload.body):
-        raise HTTPException(status_code=400, detail="Your comment contains banned words.")
+        raise HTTPException(
+            status_code=400,
+            detail="Your comment contains banned words.",
+        )
 
     post = await db.get(Post, payload.post_id)
     if not post:
         raise HTTPException(status_code=400, detail="Invalid post_id")
 
-    c = Comment(post_id=payload.post_id, user_id=FAKE_USER_ID, body=payload.body)
+    # use the real logged-in user
+    c = Comment(post_id=payload.post_id, user_id=current_user.id, body=payload.body)
     db.add(c)
     await db.commit()
     await db.refresh(c)
 
     # === GAMIFICATION HOOK ===
-    from app.services_gamification import record_event
     await record_event(
         db,
-        user_id=FAKE_USER_ID,               # later replace with current_user.id
-        event_type="COMMENT_CREATED",       # this tells the system what happened
-        site_slug=str(post.site_id)         # we use post.site_id to tie it to the UNESCO site
+        user_id=current_user.id,
+        event_type="COMMENT_CREATED",
+        site_slug=str(post.site_id),  # tie it to the UNESCO site
     )
     # === END GAMIFICATION ===
-    return c  # Pydantic v2 from_attributes=True lets us return ORM objects directly
+
+    # Pydantic v2 from_attributes=True lets us return ORM objects directly
+    return c
 
 
 @router.get("", response_model=List[CommentOut])
@@ -76,8 +83,6 @@ async def get_comment(comment_id: int, db: AsyncSession = Depends(get_db)):
     if not c:
         raise HTTPException(status_code=404, detail="Comment not found")
     return c
-
-
 
 
 @router.delete("/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)

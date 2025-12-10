@@ -1,8 +1,3 @@
-export type Fandom = {
-id: string; slug: string; name: string;
-description?: string; cover_image_url?: string;
-};
-
 export type Post = {
 id: string; fandom_id: string; title: string; body: string;
 author?: { id?: string; name?: string; avatar_url?: string };
@@ -14,13 +9,6 @@ id: string; post_id: string; body: string; created_at: string;
 author?: { id?: string; name?: string; avatar_url?: string };
 };
 
-export type Fandom = {
-  id: number;
-  name: string;
-  slug?: string;
-  description?: string;
-  cover_image_url?: string;
-};
 
 export type Location = {
   id: number;
@@ -53,4 +41,29 @@ export type Fandom = {
   cover_image_url?: string;
   category_id?: number | null;
   category?: Category | null;
+};
+
+export type UserStats = {
+  user_id: number;
+  points: number;
+  level: number;
+  posts_count: number;
+  likes_received: number;
+  distinct_sites: number;
+  current_streak: number;
+  longest_streak: number;
+};
+
+export type UserBadge = {
+  code: string;
+  name: string;
+  description: string;
+  earned_at: string; // ISO date from backend
+};
+
+export type LeaderboardEntry = {
+  user_id: number;
+  points: number;
+  level: number;
+  posts_count: number;
 };

@@ -67,7 +67,7 @@ async def register(payload: UserRegister, db: AsyncSession = Depends(get_session
     await db.refresh(user)
 
     # Create token
-    access_token = create_access_token(data={"sub": user.id})
+    access_token = create_access_token(data={"sub": str(user.id)})
     return Token(access_token=access_token)
 
 
@@ -86,7 +86,7 @@ async def login(payload: UserLogin, db: AsyncSession = Depends(get_session)):
         )
 
     # Create token
-    access_token = create_access_token(data={"sub": user.id})
+    access_token = create_access_token(data={"sub": str(user.id)})
     return Token(access_token=access_token)
 
 

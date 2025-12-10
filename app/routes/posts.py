@@ -8,18 +8,21 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_db
-from app.models import Post, PostPhoto, UnescoSite
+from app.models import Post, PostPhoto, UnescoSite, User
 from app.schemas import PostCreate, PostCreated, PostOut, PostPhotoOut
 from app.routes.util_storage import create_presigned_put
+from app.services_gamification import record_event
+from app.auth import get_current_user
 
 router = APIRouter()
 
-# NOTE: using a fake user_id=1 until real auth is wired
-FAKE_USER_ID = 1
-
 
 @router.post("", response_model=PostCreated, status_code=status.HTTP_201_CREATED)
-async def create_post(payload: PostCreate, db: AsyncSession = Depends(get_db)):
+async def create_post(
+    payload: PostCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     # validate site exists
     site = await db.get(UnescoSite, payload.site_id)
     if not site:
@@ -28,7 +31,11 @@ async def create_post(payload: PostCreate, db: AsyncSession = Depends(get_db)):
     try:
         # Begin an explicit transaction
         async with db.begin():
-            post = Post(user_id=FAKE_USER_ID, site_id=payload.site_id, caption=payload.caption)
+            post = Post(
+                user_id=current_user.id,
+                site_id=payload.site_id,
+                caption=payload.caption,
+            )
             db.add(post)
             await db.flush()  # get post.id
 
@@ -43,19 +50,18 @@ async def create_post(payload: PostCreate, db: AsyncSession = Depends(get_db)):
         await db.refresh(post)
 
         # === GAMIFICATION ===
-        # Record that this user created a post (do this AFTER the transaction commits)
-        from app.services_gamification import record_event
+        # Record that this *actual* logged-in user created a post
         await record_event(
             db,
-            user_id=FAKE_USER_ID,                 # replace with real current_user.id when auth is wired
+            user_id=current_user.id,
             event_type="POST_CREATED",
-            site_slug=str(post.site_id),          # use site ID; (you can switch to a real site slug later)
+            site_slug=str(post.site_id),  # you can switch to a real slug later
         )
         # === /GAMIFICATION ===
 
         return PostCreated(post_id=post.id, upload_urls=urls)
 
-    except Exception as e:
+    except Exception:
         await db.rollback()
         raise
 
