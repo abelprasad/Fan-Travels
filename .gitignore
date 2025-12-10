@@ -1,23 +1,23 @@
-<<<<<<< HEAD
-
-# local dev artifacts
+# Local dev artifacts
 *.db
 *.sqlite
 .env
+web/.env.local
+
+# Python cache
 __pycache__/
-.venv/
-=======
-web/.next/
-web/node_modules/
 **/__pycache__/
 *.pyc
+
+# Virtual environments
 .venv/
-.DS_Store
->>>>>>> 1fe3d21a02944983fa70fe0f1fb6f7344b42583e
-
-# Ignore Python cache
-__pycache__/
-*.pyc
-
-# Ignore venv
 venv/
+
+# Node / Next.js
+web/.next/
+web/node_modules/
+
+# OS / editor junk
+.DS_Store
+.idea/
+.vscode/

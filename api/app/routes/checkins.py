@@ -11,22 +11,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_db
 from app.models import Checkin, UnescoSite  # NOTE: class name Checkin per revised models
 from app.schemas import CheckInCreate, CheckInOut
+from app.services_gamification import record_event
+from app.auth import get_current_user
+
 
 router = APIRouter()
 
-# until auth is wired
-FAKE_USER_ID = 1
-
-
 @router.post("", response_model=CheckInOut, status_code=status.HTTP_201_CREATED)
-async def create_checkin(payload: CheckInCreate, db: AsyncSession = Depends(get_db)):
+async def create_checkin(
+    payload: CheckInCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     # validate site exists
     site = await db.get(UnescoSite, payload.site_id)
     if not site:
         raise HTTPException(status_code=400, detail="Invalid site_id")
 
     ci = Checkin(
-        user_id=FAKE_USER_ID,
+        user_id=current_user.id,
         site_id=payload.site_id,
         lat=payload.lat,
         lng=payload.lng,
@@ -35,6 +38,16 @@ async def create_checkin(payload: CheckInCreate, db: AsyncSession = Depends(get_
     try:
         await db.commit()
         await db.refresh(ci)
+
+        # === GAMIFICATION HOOK ===
+        await record_event(
+            db,
+            user_id=current_user.id,           # real logged-in user
+            event_type="SITE_REPORT_ADDED",    # or "CHECKED_IN" if you add that type
+            site_slug=str(payload.site_id),    # tie the event to the visited site
+        )
+        # === END GAMIFICATION ===
+
         return ci
     except IntegrityError:
         # UniqueConstraint(uq_user_site_once_per_site) violation

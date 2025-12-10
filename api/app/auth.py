@@ -1,4 +1,3 @@
-# app/auth.py
 from __future__ import annotations
 
 from datetime import datetime, timedelta
@@ -15,6 +14,7 @@ from app.config import settings
 from app.db import get_session
 from app.models import User
 
+print("USING AUTH FILE AT:", __file__)
 # Password hashing
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 

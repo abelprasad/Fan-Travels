@@ -11,6 +11,8 @@ from app.auth import require_user
 from app.db import get_db
 from app.models import Comment, Post, User
 from app.schemas import CommentCreate, CommentOut
+from app.services_gamification import record_event
+from app.auth import get_current_user
 
 router = APIRouter()
 
@@ -27,21 +29,35 @@ def is_clean(text: str) -> bool:
 async def create_comment(
     payload: CommentCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_user),
+    current_user: User = Depends(get_current_user),
 ):
     if not is_clean(payload.body):
-        raise HTTPException(status_code=400, detail="Your comment contains banned words.")
+        raise HTTPException(
+            status_code=400,
+            detail="Your comment contains banned words.",
+        )
 
     post = await db.get(Post, payload.post_id)
     if not post:
         raise HTTPException(status_code=400, detail="Invalid post_id")
 
+    # use the real logged-in user
     c = Comment(post_id=payload.post_id, user_id=current_user.id, body=payload.body)
     db.add(c)
     await db.commit()
     await db.refresh(c)
-    return c  # Pydantic v2 from_attributes=True lets us return ORM objects directly
 
+    # === GAMIFICATION HOOK ===
+    await record_event(
+        db,
+        user_id=current_user.id,
+        event_type="COMMENT_CREATED",
+        site_slug=str(post.site_id),  # tie it to the UNESCO site
+    )
+    # === END GAMIFICATION ===
+
+    # Pydantic v2 from_attributes=True lets us return ORM objects directly
+    return c
 
 @router.get("", response_model=List[CommentOut])
 async def list_comments(

@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.db import init_db
-from app.routes import sites, posts, checkins, comments, exports, fandoms, auth
+from app.routes import sites, posts, checkins, comments, exports, fandoms, gamification, auth
 
 app = FastAPI(
     title="FanTravels API",
@@ -48,6 +48,7 @@ app.include_router(comments.router, prefix=f"{API}/comments",  tags=["comments"]
 app.include_router(exports.router,  prefix=f"{API}/exports",   tags=["exports"])
 app.include_router(fandoms.router,  prefix=f"{API}",           tags=["fandoms"])
 app.include_router(auth.router,     prefix=f"{API}/auth",      tags=["auth"])
+app.include_router(gamification.router, prefix="/api/gamification", tags=["gamification"])
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 # --- Startup ---

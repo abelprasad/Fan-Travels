@@ -12,6 +12,7 @@ from sqlalchemy.orm import declarative_base
 
 from app.config import settings
 
+
 # Base for models to inherit
 Base = declarative_base()
 
@@ -41,6 +42,7 @@ get_db = get_session
 async def init_db() -> None:
     # Import models so their tables are registered on Base.metadata
     from app import models  # noqa: F401
+    from app import models_gamification  # noqa: F401
 
     async with engine.begin() as conn:
         # Create all tables that don't yet exist
