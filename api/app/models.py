@@ -117,9 +117,7 @@ class Post(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
-    # If you have a users table, switch to the ForeignKey line:
-    # user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    user_id: Mapped[int] = mapped_column(Integer, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
 
     site_id: Mapped[int] = mapped_column(
         ForeignKey("unesco_sites.id", ondelete="CASCADE"),
@@ -133,7 +131,7 @@ class Post(Base):
 
     # relationships
     site: Mapped["UnescoSite"] = relationship(back_populates="posts", lazy="selectin")
-    # user: Mapped["User"] = relationship(back_populates="posts", lazy="selectin")  # enable if User present
+    user: Mapped["User"] = relationship(lazy="selectin")
     photos: Mapped[List["PostPhoto"]] = relationship(
         back_populates="post",
         cascade="all, delete-orphan",

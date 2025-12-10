@@ -37,42 +37,26 @@ async def create_post(
     if not site:
         raise HTTPException(status_code=400, detail="Invalid site_id")
 
-    try:
-        # Begin an explicit transaction
-        async with db.begin():
-            post = Post(
-                user_id=current_user.id,
-                site_id=payload.site_id,
-                caption=payload.caption,
-            )
-            db.add(post)
-            await db.flush()  # get post.id
+    post = Post(
+        user_id=current_user.id,
+        site_id=payload.site_id,
+        caption=payload.caption,
+    )
+    db.add(post)
+    await db.commit()
+    await db.refresh(post)
 
-            urls: list[dict] = []
-            for i in range(payload.photos):
-                key = f"posts/{post.id}/{i}.jpg"
-                put_url = create_presigned_put(key)
-                db.add(PostPhoto(post_id=post.id, file_key=key))
-                urls.append({"key": key, "put_url": put_url})
+    # === GAMIFICATION ===
+    # Record that this *actual* logged-in user created a post
+    await record_event(
+        db,
+        user_id=current_user.id,
+        event_type="POST_CREATED",
+        site_slug=str(post.site_id),  # you can switch to a real slug later
+    )
+    # === /GAMIFICATION ===
 
-        # commit happens at context exit; refresh to return id & created_at
-        await db.refresh(post)
-
-        # === GAMIFICATION ===
-        # Record that this *actual* logged-in user created a post
-        await record_event(
-            db,
-            user_id=current_user.id,
-            event_type="POST_CREATED",
-            site_slug=str(post.site_id),  # you can switch to a real slug later
-        )
-        # === /GAMIFICATION ===
-
-        return PostCreated(post_id=post.id, upload_urls=urls)
-
-    except Exception:
-        await db.rollback()
-        raise
+    return PostCreated(post_id=post.id, upload_urls=[])
 
 
 @router.get("", response_model=List[PostOut])

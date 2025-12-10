@@ -29,7 +29,7 @@ export default function CommentList({ postId }:{ postId: string }){
       {comments.map(c => (
         <li key={c.id} className="rounded-xl border p-3">
           <div className="flex items-center gap-2 text-xs text-gray-500">
-            <span>{c.author?.name ?? 'Anonymous'}</span>
+            <span>{(c as any).user?.username ?? c.author?.name ?? 'Anonymous'}</span>
             <span>•</span>
             <span>{new Date(c.created_at).toLocaleString()}</span>
           </div>

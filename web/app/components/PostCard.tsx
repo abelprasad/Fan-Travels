@@ -65,6 +65,10 @@ export default function PostCard({ post }: { post: Post }) {
             )}
             <div className="p-5">
                 <div className="flex items-center gap-2 mb-3">
+                    <span className="text-sm font-medium text-gray-900">
+                        {(post as any).user?.username ?? 'Anonymous'}
+                    </span>
+                    <span className="text-gray-400 text-sm">•</span>
                     <Link
                         href={`/sites/${post.site.id}`}
                         className="text-sm font-medium text-blue-600 hover:underline"

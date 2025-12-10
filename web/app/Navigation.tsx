@@ -53,6 +53,16 @@ export default function Navigation() {
               Add Site
             </Link>
 
+            {/* Badges link from your gamification changes */}
+            {!loading && user && (
+              <Link
+                href="/badges"
+                className="text-xs font-medium text-yellow-600 hover:text-yellow-700 hover:underline"
+              >
+                🏆 Badges
+              </Link>
+            )}
+
             {/* Admin Link - Only show for admin users */}
             {user?.is_admin && (
               <Link
@@ -66,16 +76,6 @@ export default function Navigation() {
 
             {/* Theme toggle from your friends' changes */}
             <ThemeToggle />
-
-            {/* Badges link from your gamification changes */}
-            {!loading && user && (
-              <Link
-                href="/badges"
-                className="text-xs font-medium text-yellow-600 hover:text-yellow-700 hover:underline"
-              >
-                🏆 Badges
-              </Link>
-            )}
           </div>
 
           {/* RIGHT: stats + user / auth */}

@@ -12,7 +12,6 @@ from app.db import get_db
 from app.models import Comment, Post, User
 from app.schemas import CommentCreate, CommentOut
 from app.services_gamification import record_event
-from app.auth import get_current_user
 
 router = APIRouter()
 
@@ -29,7 +28,7 @@ def is_clean(text: str) -> bool:
 async def create_comment(
     payload: CommentCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_user),
 ):
     if not is_clean(payload.body):
         raise HTTPException(

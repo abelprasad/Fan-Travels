@@ -110,12 +110,19 @@ class PostPhotoOut(ORMMixin):
     file_key: str
 
 
+class PostUser(ORMMixin):
+    id: int
+    username: str
+
+
 class PostOut(ORMMixin):
     id: int
     site_id: int
+    user_id: int
     caption: Optional[str] = None
     created_at: datetime
     site: SiteOut
+    user: PostUser
     photos: List[PostPhotoOut] = []
 
 
